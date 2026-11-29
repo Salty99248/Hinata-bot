@@ -37,6 +37,14 @@ process.on('unhandledRejection', (reason) => {
 
 const cooldownIaGrupo = {};
 const cacheMensagens = new Map();
+const cacheGrupos = new Map();
+async function obterMetaGrupo(sock, jid) {
+    const salvo = cacheGrupos.get(jid);
+    if (salvo && (Date.now() - salvo.time) < 300000) return salvo.meta;
+    const meta = await sock.groupMetadata(jid);
+    cacheGrupos.set(jid, { meta, time: Date.now() });
+    return meta;
+}
 
 // Gera audio de voz feminina em portugues (OGG/Opus) a partir de um texto
 async function gerarAudioVozHinata(textoFala) {
@@ -167,6 +175,100 @@ if (!fs.existsSync(packDir)) {
 // Memorias temporarias em tempo de execucao
 const jogosVelha = {};
 const downloadsPendentes = {};
+const menusPendentes = {};
+
+function obterTextoMenuCategoria(opcao, p, totalFigs) {
+    const categorias = {
+        '1': [
+            '🧠 *IA, VOZ E APRENDIZADO* 🌸',
+            '',
+            '├ *' + p + 'falar <texto>* - Faz a Hinata falar por áudio 🎙️',
+            '├ *' + p + 'ia on/off* - Liga/desliga aprendizado de falas',
+            '├ *' + p + 'ia chance <1-100>* - Chance de falar sozinha',
+            '├ *' + p + 'cerebro* - Mostra quantas falas já aprendeu',
+            '└ *' + p + 'limparcerebro* - Reseta a memória (Donos)',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '2': [
+            '🎭 *BRINCADEIRAS E JOGOS* 🎭',
+            '',
+            '├ *' + p + 'brincadeiras* - Abre o menu de zoeira',
+            '├ *' + p + 'casal [@1] [@2]* - Forma casal no grupo 👩‍❤️‍👨',
+            '├ *' + p + 'gado* | *' + p + 'gay* | *' + p + 'corno*',
+            '├ *' + p + 'feio* | *' + p + 'gostosa* | *' + p + 'gostoso*',
+            '└ *' + p + 'velha [@user]* / *' + p + 'jogar <1-9>* - Jogo da Velha',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '3': [
+            '💰 *ECONOMIA, CASSINO E BOMBA ATÔMICA* 💰',
+            '',
+            '├ *' + p + 'gold* | *' + p + 'minerar* | *' + p + 'roubar* | *' + p + 'vinganca*',
+            '├ *' + p + 'bomba <@user>* - ☢️ 1 Milhão (5% chance de ZERAR!)',
+            '├ *' + p + 'tigrinho <valor>* - 🐯 Slot 3x3 (Máx 10M)',
+            '├ *' + p + 'apostar <valor>* - 🎰 Caça-níqueis (Máx 10M)',
+            '└ *' + p + 'loja* / *' + p + 'comprar <Nº>* - Loja de Gold',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '4': [
+            '🐾 *PETS VIRTUAIS (ADOÇÃO E CUIDADOS)* 🐾',
+            '',
+            '├ *' + p + 'adotar [Nº]* | *' + p + 'pet* | *' + p + 'petstatus*',
+            '├ *' + p + 'alimentar* | *' + p + 'brincar* | *' + p + 'carinho*',
+            '├ *' + p + 'banho* | *' + p + 'dormir* | *' + p + 'treinar*',
+            '├ *' + p + 'petloja* | *' + p + 'petcomprar <Nº>* | *' + p + 'petinv*',
+            '├ *' + p + 'petusar <item>* | *' + p + 'petrenomear <nome>*',
+            '├ *' + p + 'petduelo* | *' + p + 'petvisitar* | *' + p + 'petpresente*',
+            '├ *' + p + 'pettrocar* | *' + p + 'petcasal* | *' + p + 'petaceitar*',
+            '└ *' + p + 'petranking* | *' + p + 'petcolecao* | *' + p + 'petevento* / *' + p + 'petcapturar*',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '5': [
+            '📥 *DOWNLOADS, FIGURINHAS E ÁUDIO* 📥',
+            '',
+            '├ *' + p + 'play <nome>* - Busca música pelo nome 🎵',
+            '├ *' + p + 'play video <nome>* - Busca vídeo pelo nome 🎬',
+            '├ *' + p + 'baixar <link>* - Escolher 1 (Vídeo) ou 2 (Música)',
+            '├ *' + p + 's* | *' + p + 'ssom* (Figurinha c/ áudio 🔊)',
+            '├ *' + p + 'toimg* - Converte figurinha em imagem/vídeo 🖼️',
+            '├ *' + p + 'att <texto>* - Figurinha de texto colorido 🌈',
+            '├ *' + p + 'attp <texto>* - Figurinha de texto animada ✨',
+            '├ *' + p + 'efeito <grave/agudo/eco/robot/lento/rapido>* - Efeito no áudio 🎛️',
+            '├ *' + p + 'reverso* | *' + p + 'acelerar [1.5]* - Efeitos de áudio 🎛️',
+            '└ *' + p + 'addfig* | *' + p + 'fig <1-10>* (' + totalFigs + ' salvas)',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '6': [
+            '🛡️ *MODERAÇÃO, BOAS-VINDAS E DONOS* 🛡️',
+            '',
+            '├ *' + p + 'status* (ou *' + p + 'ativos*) - Mostra o que está ligado/desligado 📊',
+            '├ *' + p + 'totag <legenda>* - Marca todos do grupo 📢',
+            '├ *' + p + 'bv on/off* | *' + p + 'setbv <texto>* | *' + p + 'testbv*',
+            '├ *' + p + 'addresp <gatilho> | <resposta>* - Cria fala fixa',
+            '├ *' + p + 'delresp <gatilho>* | *' + p + 'listaresp*',
+            '├ *' + p + 'antilink on/off* | *' + p + 'antipv on/off* | *' + p + 'autoresp on/off* | *' + p + 'ban <@>*',
+            '└ *' + p + 'donos* | *' + p + 'adddono* | *' + p + 'deldono* | *' + p + 'resetgold*',
+            '',
+            '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
+        ].join('\n'),
+        '7': [
+            '🌸 *HINATA BOT - MENU COMPLETO* 🌸 (Prefixo: *' + p + '*)',
+            '',
+            '🧠 *IA E VOZ:* ' + p + 'falar | ' + p + 'ia on/off/chance | ' + p + 'cerebro | ' + p + 'limparcerebro',
+            '🎭 *ZOEIRA:* ' + p + 'brincadeiras | ' + p + 'casal | ' + p + 'gado | ' + p + 'gay | ' + p + 'corno | ' + p + 'feio | ' + p + 'gostosa | ' + p + 'gostoso | ' + p + 'velha',
+            '💰 *ECONOMIA:* ' + p + 'gold | ' + p + 'minerar | ' + p + 'roubar | ' + p + 'vinganca | ' + p + 'bomba | ' + p + 'tigrinho | ' + p + 'apostar | ' + p + 'loja | ' + p + 'comprar',
+            '🐾 *PETS:* ' + p + 'adotar | ' + p + 'pet | ' + p + 'alimentar | ' + p + 'brincar | ' + p + 'carinho | ' + p + 'banho | ' + p + 'dormir | ' + p + 'treinar | ' + p + 'petloja | ' + p + 'petinv | ' + p + 'petduelo | ' + p + 'petranking | ' + p + 'petevento',
+            '📥 *MÍDIA:* ' + p + 'play | ' + p + 'baixar | ' + p + 's | ' + p + 'ssom | ' + p + 'toimg | ' + p + 'att | ' + p + 'attp | ' + p + 'efeito | ' + p + 'reverso | ' + p + 'acelerar | ' + p + 'addfig | ' + p + 'fig (' + totalFigs + ')',
+            '🛡️ *ADM/DONOS:* ' + p + 'status | ' + p + 'totag | ' + p + 'bv | ' + p + 'setbv | ' + p + 'addresp | ' + p + 'antilink | ' + p + 'antipv | ' + p + 'autoresp | ' + p + 'ban | ' + p + 'donos | ' + p + 'resetgold'
+        ].join('\n')
+    };
+    return categorias[opcao] || null;
+}
+
 const solicitacoesPet = {};
 let eventoPetAtivo = null;
 
@@ -568,16 +670,23 @@ async function iniciarBot() {
         const groupCfg = obterGrupo(db, from);
 
         // ==========================================
-        // 🛡️ ANTI-PV (BLOQUEIA QUEM CHAMAR NO PRIVADO)
+        // 🛡️ ANTI-PV (BLOQUEIA QUEM CHAMAR NO PRIVADO - COM SUPORTE A @LID)
         // ==========================================
-        if (!isGroup && from !== 'status@broadcast' && !isOwner && !m.key.fromMe && db.antiPv) {
-            try {
-                console.log(`[ANTI-PV] Bloqueando ${senderNum} por chamar no privado.`);
-                await sock.updateBlockStatus(from, 'block');
-            } catch (errBlock) {
-                console.log('[ANTI-PV] Erro ao bloquear:', errBlock.message);
+        if (!isGroup && from !== 'status@broadcast' && !from.endsWith('@newsletter') && !m.key.fromMe && db.antiPv) {
+            if (!isOwner) {
+                const jidAlvo = m.key.remoteJidAlt || m.key.senderPn || from;
+                if (jidAlvo.endsWith('@s.whatsapp.net')) {
+                    try {
+                        await sock.updateBlockStatus(jidAlvo, 'block');
+                        console.log(`[ANTI-PV] ✅ ${jidAlvo} bloqueado com sucesso!`);
+                    } catch (errBlock) {
+                        console.log('[ANTI-PV] ❌ Erro ao bloquear:', errBlock?.message || errBlock);
+                    }
+                } else {
+                    console.log(`[ANTI-PV] Ignorado em silêncio (ID sem número: ${jidAlvo}).`);
+                }
+                return;
             }
-            return;
         }
 
         const responder = async (txt, mentions = []) => {
@@ -647,7 +756,7 @@ async function iniciarBot() {
         async function verificarAdms() {
             if (!isGroup) return { isSenderAdmin: isOwner, isBotAdmin: false };
             try {
-                const meta = await sock.groupMetadata(from);
+                const meta = await obterMetaGrupo(sock, from);
                 const listaAdms = meta.participants.filter(x => x.admin === 'admin' || x.admin === 'superadmin');
 
                 const senderEhAdm = isOwner || listaAdms.some(x =>
@@ -741,6 +850,20 @@ async function iniciarBot() {
                     }
                 } else {
                     delete downloadsPendentes[chaveDownload];
+                }
+            }
+
+            if (menusPendentes[chaveDownload]) {
+                const pendMenu = menusPendentes[chaveDownload];
+                if (Date.now() - pendMenu.time < 120000) {
+                    if (/^[1-7]$/.test(txtLow)) {
+                        pendMenu.time = Date.now();
+                        const totalFigs = fs.readdirSync(packDir).filter(f => f.endsWith('.webp')).length;
+                        const txtCat = obterTextoMenuCategoria(txtLow, p, totalFigs);
+                        if (txtCat) return responder(txtCat);
+                    }
+                } else {
+                    delete menusPendentes[chaveDownload];
                 }
             }
 
@@ -842,17 +965,7 @@ async function iniciarBot() {
                         if (fraseFinal) {
                             cooldownIaGrupo[from] = agoraIa;
                             try {
-                                if (chamouHinata) {
-                                    const audioVoz = await gerarAudioVozHinata(fraseFinal);
-                                    if (audioVoz) {
-                                        return await sock.sendMessage(from, {
-                                            audio: audioVoz,
-                                            mimetype: 'audio/ogg; codecs=opus',
-                                            ptt: true
-                                        }, { quoted: m });
-                                    }
-                                }
-                                return await sock.sendMessage(from, { text: fraseFinal }, { quoted: m });
+                                return await responder(fraseFinal);
                             } catch (errIa) {
                                 console.log('⚠️ Limite temporário ao enviar resposta da IA:', errIa.message);
                             }
@@ -871,63 +984,32 @@ async function iniciarBot() {
         salvarDB(db);
 
         // ==========================================
-        // 0. MENU COMPLETO COM FOTO DA HINATA
+        // 0. MENU INTERATIVO COM FOTO DA HINATA
         // ==========================================
         if (cmd === 'menu' || cmd === 'ajuda' || cmd === 'petmenu') {
             const totalFigs = fs.readdirSync(packDir).filter(f => f.endsWith('.webp')).length;
+            const escolhaDireta = cmd === 'petmenu' ? '4' : (args[0] || '').trim();
+
+            if (/^[1-7]$/.test(escolhaDireta)) {
+                menusPendentes[chaveDownload] = { time: Date.now() };
+                const txtCat = obterTextoMenuCategoria(escolhaDireta, p, totalFigs);
+                if (txtCat) return responder(txtCat);
+            }
+
+            menusPendentes[chaveDownload] = { time: Date.now() };
             const txt = [
-                '🌸 *HINATA BOT - MENU* 🌸 (Prefixo: *' + p + '*)',
+                '🌸 *HINATA BOT - MENU INTERATIVO* 🌸',
+                '_Escolha uma categoria digitando apenas o número:_',
                 '',
-                '🧠 *INTELIGENCIA, VOZ E APRENDIZADO:*',
-                '├ *' + p + 'falar <texto>* - Faz a Hinata falar por áudio 🎙️',
-                '├ *' + p + 'ia on/off* - Liga/desliga aprendizado de falas',
-                '├ *' + p + 'ia chance <1-100>* - Chance de falar sozinha',
-                '├ *' + p + 'cerebro* - Mostra quantas falas ja aprendeu',
-                '└ *' + p + 'limparcerebro* - Reseta a memoria (Donos)',
+                '1️⃣ 🧠 *IA, Voz e Aprendizado*',
+                '2️⃣ 🎭 *Brincadeiras e Jogos*',
+                '3️⃣ 💰 *Economia, Cassino e Bomba*',
+                '4️⃣ 🐾 *Pets Virtuais*',
+                '5️⃣ 📥 *Downloads, Figurinhas e Áudio*',
+                '6️⃣ 🛡️ *Moderação, Boas-Vindas e Donos*',
+                '7️⃣ 📜 *Ver Menu Completo (tudo junto)*',
                 '',
-                '🎭 *MENU DE BRINCADEIRAS:*',
-                '├ *' + p + 'brincadeiras* - Abre o menu de zoeira',
-                '├ *' + p + 'casal [@1] [@2]* - Forma casal no grupo 👩‍❤️‍👨',
-                '├ *' + p + 'gado* | *' + p + 'gay* | *' + p + 'corno*',
-                '└ *' + p + 'feio* | *' + p + 'gostosa* | *' + p + 'gostoso*',
-                '',
-                '💰 *ECONOMIA, CASSINO E BOMBA ATOMICA:*',
-                '├ *' + p + 'gold* | *' + p + 'minerar* | *' + p + 'roubar* | *' + p + 'vinganca*',
-                '├ *' + p + 'bomba <@user>* - ☢️ 1 Milhao (5% chance de ZERAR!)',
-                '├ *' + p + 'tigrinho <valor>* - 🐯 Slot 3x3 (Max 10M)',
-                '├ *' + p + 'apostar <valor>* - 🎰 Caca-niqueis (Max 10M)',
-                '└ *' + p + 'loja* / *' + p + 'comprar <Nº>* - Loja de Gold',
-                '',
-                '🐾 *PETS VIRTUAIS (ADOCAO E CUIDADOS):*',
-                '├ *' + p + 'adotar [Nº]* | *' + p + 'pet* | *' + p + 'petstatus*',
-                '├ *' + p + 'alimentar* | *' + p + 'brincar* | *' + p + 'carinho*',
-                '├ *' + p + 'banho* | *' + p + 'dormir* | *' + p + 'treinar*',
-                '├ *' + p + 'petloja* | *' + p + 'petcomprar <Nº>* | *' + p + 'petinv*',
-                '├ *' + p + 'petusar <item>* | *' + p + 'petrenomear <nome>*',
-                '├ *' + p + 'petduelo* | *' + p + 'petvisitar* | *' + p + 'petpresente*',
-                '├ *' + p + 'pettrocar* | *' + p + 'petcasal* | *' + p + 'petaceitar*',
-                '└ *' + p + 'petranking* | *' + p + 'petcolecao* | *' + p + 'petevento*',
-                '',
-                '📥 *DOWNLOADS, FIGURINHAS E ÁUDIO:*',
-                '├ *' + p + 'play <nome>* - Busca música pelo nome 🎵',
-                '├ *' + p + 'play video <nome>* - Busca vídeo pelo nome 🎬',
-                '├ *' + p + 'baixar <link>* - Escolher 1 (Video) ou 2 (Musica)',
-                '├ *' + p + 's* | *' + p + 'ssom* (Figurinha c/ áudio 🔊)',
-                '├ *' + p + 'toimg* - Converte figurinha em imagem/vídeo 🖼️',
-                '├ *' + p + 'att <texto>* - Figurinha de texto colorido 🌈',
-                '├ *' + p + 'attp <texto>* - Figurinha de texto animada ✨',
-                '├ *' + p + 'efeito <grave/agudo/eco/robot/lento/rapido>* - Efeito no áudio 🎛️',
-                '├ *' + p + 'totag <legenda>* - Marca todos do grupo 📢',
-                '├ *' + p + 'reverso* | *' + p + 'acelerar [1.5]* - Efeitos de áudio 🎛️',
-                '├ *' + p + 'addfig* | *' + p + 'fig <1-10>* (' + totalFigs + ' salvas)',
-                '└ *' + p + 'velha [@user]* / *' + p + 'jogar <1-9>* - Jogo da Velha',
-                '',
-                '🛡️ *BOAS-VINDAS, AUTO-RESPOSTAS E MODERACAO:*',
-                '├ *' + p + 'bv on/off* | *' + p + 'setbv <texto>* | *' + p + 'testbv*',
-                '├ *' + p + 'addresp <gatilho> | <resposta>* - Cria fala fixa',
-                '├ *' + p + 'delresp <gatilho>* | *' + p + 'listaresp*',
-                '├ *' + p + 'antilink on/off* | *' + p + 'antipv on/off* | *' + p + 'autoresp on/off* | *' + p + 'ban <@>*',
-                '└ *' + p + 'donos* | *' + p + 'adddono* | *' + p + 'deldono* | *' + p + 'resetgold*'
+                '💡 _Responda com *1 a 7* ou digite *' + p + 'menu 4* direto!_'
             ].join('\n');
 
             try {
@@ -2209,6 +2291,38 @@ async function iniciarBot() {
             db.owners = db.owners.filter(n => n !== alvo);
             salvarDB(db);
             return responder('🗑️ O dono @' + alvo + ' (`' + alvo + '`) foi removido com sucesso!', [alvo + '@s.whatsapp.net']);
+        }
+
+        if (cmd === 'status' || cmd === 'ativos' || cmd === 'config' || cmd === 'painel') {
+            const onOff = (v) => (v ? 'ATIVADO ✅' : 'DESATIVADO ❌');
+            const totalResps = Object.keys(groupCfg.customResps || {}).length;
+            const totalPerguntas = Object.keys(db.brain?.pares || {}).length;
+            const totalSoltas = (db.brain?.soltas || []).length;
+
+            const linhas = [
+                '📊 *PAINEL DE COMANDOS ATIVOS - HINATA BOT* 🌸',
+                '',
+                '🌐 *CONFIGURAÇÕES GLOBAIS:*',
+                `├ ⌨️ Prefixo: *${p}*`,
+                `├ 🛡️ Anti-PV: *${onOff(db.antiPv)}*`,
+                `├ 👑 Donos cadastrados: *${db.owners.length}*`,
+                `└ 🎪 Evento de Pet: *${eventoPetAtivo ? 'ATIVO 🎉 (' + eventoPetAtivo.titulo + ')' : 'Nenhum'}*`
+            ];
+
+            if (isGroup) {
+                linhas.push(
+                    '',
+                    '👥 *CONFIGURAÇÕES DESTE GRUPO:*',
+                    `├ 🚫 Anti-Link / Anti-Cassino: *${onOff(groupCfg.antilink)}*`,
+                    `├ 👋 Boas-Vindas: *${onOff(groupCfg.welcome)}*${groupCfg.welcomeMsg ? ' _(com texto extra)_' : ''}`,
+                    `├ 🗣️ Auto-Respostas: *${onOff(groupCfg.autoResp)}* _(${totalResps} fixas)_`,
+                    `├ 🧠 IA / Aprendizado: *${onOff(groupCfg.iaAtiva)}* _(Chance: ${groupCfg.iaChance}%)_`,
+                    `├ 📚 Memória da IA: *${totalPerguntas} diálogos / ${totalSoltas} frases*`,
+                    `└ 🎮 Jogo da Velha: *${jogosVelha[from] ? 'Em andamento ⏳' : 'Livre'}*`
+                );
+            }
+
+            return responder(linhas.join('\n'));
         }
 
         if (cmd === 'antipv') {
