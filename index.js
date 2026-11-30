@@ -208,6 +208,7 @@ function obterTextoMenuCategoria(opcao, p, totalFigs) {
             '├ *' + p + 'bomba <@user>* - ☢️ 1 Milhão (5% chance de ZERAR!)',
             '├ *' + p + 'tigrinho <valor>* - 🐯 Slot 3x3 (Máx 10M)',
             '├ *' + p + 'apostar <valor>* - 🎰 Caça-níqueis (Máx 10M)',
+            '├ *' + p + 'passe* - Compra passe p/ baixar link (50k Gold) 🎟️',
             '└ *' + p + 'loja* / *' + p + 'comprar <Nº>* - Loja de Gold',
             '',
             '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
@@ -231,7 +232,7 @@ function obterTextoMenuCategoria(opcao, p, totalFigs) {
             '',
             '├ *' + p + 'play <nome>* - Busca música pelo nome 🎵',
             '├ *' + p + 'play video <nome>* - Busca vídeo pelo nome 🎬',
-            '├ *' + p + 'baixar <link>* - Escolher 1 (Vídeo) ou 2 (Música)',
+            '├ *' + p + 'baixar <link>* - Baixa link (requer *' + p + 'passe* de 50k Gold) 🎟️',
             '├ *' + p + 's* | *' + p + 'ssom* (Figurinha c/ áudio 🔊)',
             '├ *' + p + 'toimg* - Converte figurinha em imagem/vídeo 🖼️',
             '├ *' + p + 'att <texto>* - Figurinha de texto colorido 🌈',
@@ -260,7 +261,7 @@ function obterTextoMenuCategoria(opcao, p, totalFigs) {
             '',
             '🧠 *IA E VOZ:* ' + p + 'falar | ' + p + 'ia on/off/chance | ' + p + 'cerebro | ' + p + 'limparcerebro',
             '🎭 *ZOEIRA:* ' + p + 'brincadeiras | ' + p + 'casal | ' + p + 'gado | ' + p + 'gay | ' + p + 'corno | ' + p + 'feio | ' + p + 'gostosa | ' + p + 'gostoso | ' + p + 'velha',
-            '💰 *ECONOMIA:* ' + p + 'gold | ' + p + 'minerar | ' + p + 'roubar | ' + p + 'vinganca | ' + p + 'bomba | ' + p + 'tigrinho | ' + p + 'apostar | ' + p + 'loja | ' + p + 'comprar',
+            '💰 *ECONOMIA:* ' + p + 'gold | ' + p + 'minerar | ' + p + 'roubar | ' + p + 'vinganca | ' + p + 'bomba | ' + p + 'tigrinho | ' + p + 'apostar | ' + p + 'passe | ' + p + 'loja | ' + p + 'comprar',
             '🐾 *PETS:* ' + p + 'adotar | ' + p + 'pet | ' + p + 'alimentar | ' + p + 'brincar | ' + p + 'carinho | ' + p + 'banho | ' + p + 'dormir | ' + p + 'treinar | ' + p + 'petloja | ' + p + 'petinv | ' + p + 'petduelo | ' + p + 'petranking | ' + p + 'petevento',
             '📥 *MÍDIA:* ' + p + 'play | ' + p + 'baixar | ' + p + 's | ' + p + 'ssom | ' + p + 'toimg | ' + p + 'att | ' + p + 'attp | ' + p + 'efeito | ' + p + 'reverso | ' + p + 'acelerar | ' + p + 'addfig | ' + p + 'fig (' + totalFigs + ')',
             '🛡️ *ADM/DONOS:* ' + p + 'status | ' + p + 'totag | ' + p + 'bv | ' + p + 'setbv | ' + p + 'addresp | ' + p + 'antilink | ' + p + 'antipv | ' + p + 'autoresp | ' + p + 'ban | ' + p + 'donos | ' + p + 'resetgold'
@@ -278,11 +279,14 @@ const LIMITE_APOSTA = 10000000; // 10 Milhoes
 // ==========================================
 // TABELAS DA LOJA PRINCIPAL E DO SISTEMA DE PETS
 // ==========================================
+const PRECO_PASSE_DOWNLOAD = 50000;
+
 const ITENS_LOJA = {
     1: { id: 1, nome: 'Picareta de Ferro', preco: 500, tipo: 'pickaxe', nivel: 2, desc: 'Ganha 2x mais Gold ao minerar' },
     2: { id: 2, nome: 'Picareta de Diamante', preco: 2000, tipo: 'pickaxe', nivel: 4, desc: 'Ganha 4x mais Gold ao minerar' },
     3: { id: 3, nome: 'Escudo Anti-Roubo', preco: 350, tipo: 'shield', desc: 'Bloqueia o proximo assalto normal contra voce' },
-    4: { id: 4, nome: 'Titulo VIP [Magnata]', preco: 5000, tipo: 'title', titulo: '💎 Magnata', desc: 'Exibe a tag VIP no Ranking de Gold' }
+    4: { id: 4, nome: 'Titulo VIP [Magnata]', preco: 5000, tipo: 'title', titulo: '💎 Magnata', desc: 'Exibe a tag VIP no Ranking de Gold' },
+    5: { id: 5, nome: 'Passe de Download (1 Acesso)', preco: PRECO_PASSE_DOWNLOAD, tipo: 'download_pass', desc: 'Libera 1 download via link (,baixar / ,mp3 / ,mp4)' }
 };
 
 const CATALOGO_PETS = {
@@ -369,6 +373,7 @@ function obterUser(db, jid, nome) {
             lastRob: 0,
             pickaxe: 1,
             shields: 0,
+            passesDownload: 0,
             title: '',
             stolenBy: null,
             name: nome || limparNum(jid),
@@ -381,6 +386,7 @@ function obterUser(db, jid, nome) {
         if (nome) u.name = nome;
         if (!u.pickaxe) u.pickaxe = 1;
         if (u.shields === undefined) u.shields = 0;
+        if (u.passesDownload === undefined) u.passesDownload = 0;
         if (!u.title) u.title = '';
         if (u.stolenBy === undefined) u.stolenBy = null;
         if (!u.pets) u.pets = [];
@@ -548,7 +554,8 @@ async function iniciarBot() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info');
     const { version } = await fetchLatestBaileysVersion();
 
-    const sock = makeWASocket({
+    let sock;
+    sock = makeWASocket({
         version,
         auth: state,
         logger: pino({ level: 'silent' }),
@@ -558,6 +565,13 @@ async function iniciarBot() {
         markOnlineOnConnect: false,
         getMessage: async (key) => {
             return cacheMensagens.get(key.id) || { conversation: '' };
+        },
+        cachedGroupMetadata: async (jid) => {
+            try {
+                return await obterMetaGrupo(sock, jid);
+            } catch (_) {
+                return cacheGrupos.get(jid)?.meta;
+            }
         }
     });
 
@@ -705,18 +719,48 @@ async function iniciarBot() {
         // DOWNLOAD MP3 E MP4 OTIMIZADO PARA TERMUX E WINDOWS
         // ==========================================
         async function processarDownload(url, formato) {
+            const userDl = obterUser(db, sender, pushName);
+            let consumiuPasse = false;
+
+            if (!isOwner) {
+                if ((userDl.passesDownload || 0) <= 0) {
+                    return responder(
+                        `🎟️ *PASSE DE DOWNLOAD NECESSÁRIO!*\n\n` +
+                        `Baixar via link consome *1 Passe de Download* (*${PRECO_PASSE_DOWNLOAD.toLocaleString('pt-BR')} Gold* por acesso).\n` +
+                        `💰 Seu saldo: *${userDl.gold.toLocaleString('pt-BR')} Gold* | 🎟️ Seus passes: *0*\n\n` +
+                        `👉 Digite *${p}passe comprar* (ou *${p}comprar 5*) para comprar 1 acesso!`
+                    );
+                }
+                userDl.passesDownload -= 1;
+                consumiuPasse = true;
+                salvarDB(db);
+            }
+
+            const devolverPasseSeFalhar = () => {
+                if (consumiuPasse) {
+                    const dbAtual = carregarDB();
+                    const uAtual = obterUser(dbAtual, sender, pushName);
+                    uAtual.passesDownload = (uAtual.passesDownload || 0) + 1;
+                    salvarDB(dbAtual);
+                    return `\n🎟️ _Seu *1 Passe de Download* foi devolvido (Total: *${uAtual.passesDownload}*)._`;
+                }
+                return '';
+            };
+
+            const infoPasse = consumiuPasse ? `\n🎟️ _1 Passe utilizado (Restam: *${userDl.passesDownload}*)_` : '';
             const termuxBin = '/data/data/com.termux/files/usr/bin';
             const flagFfmpeg = fs.existsSync(termuxBin) ? `--ffmpeg-location "${termuxBin}" ` : '';
 
             if (formato === 'mp3') {
-                await responder('🎵 Baixando e convertendo para *MP3 (Musica)*, aguarde...');
+                await responder('🎵 Baixando e convertendo para *MP3 (Musica)*, aguarde...' + infoPasse);
                 const outA = path.join(__dirname, 'aud_' + Date.now() + '.mp3');
                 const dlCmd = `yt-dlp ${flagFfmpeg}--extractor-args "youtube:player_client=tv,web" -x --audio-format mp3 --max-filesize 50M -o "${outA}" "${url}"`;
 
                 exec(dlCmd, async (err, stdout, stderr) => {
                     if (err || !fs.existsSync(outA)) {
                         console.log('Erro yt-dlp mp3:', stderr || err?.message);
-                        return responder('❌ Erro ao baixar o audio. Verifique se o link e publico e valido.');
+                        const msgDev = devolverPasseSeFalhar();
+                        return responder('❌ Erro ao baixar o audio. Verifique se o link e publico e valido.' + msgDev);
                     }
                     try {
                         await sock.sendMessage(from, {
@@ -724,20 +768,22 @@ async function iniciarBot() {
                             mimetype: 'audio/mpeg'
                         }, { quoted: m });
                     } catch (e) {
-                        await responder('❌ Erro ao enviar o arquivo de audio.');
+                        const msgDev = devolverPasseSeFalhar();
+                        await responder('❌ Erro ao enviar o arquivo de audio.' + msgDev);
                     } finally {
                         if (fs.existsSync(outA)) fs.unlinkSync(outA);
                     }
                 });
             } else {
-                await responder('🎬 Baixando *Video (MP4)*, aguarde...');
+                await responder('🎬 Baixando *Video (MP4)*, aguarde...' + infoPasse);
                 const outV = path.join(__dirname, 'vid_' + Date.now() + '.mp4');
                 const dlCmd = `yt-dlp ${flagFfmpeg}--extractor-args "youtube:player_client=tv,web" -f "best[ext=mp4][height<=720]/best[ext=mp4]/best" --max-filesize 50M -o "${outV}" "${url}"`;
 
                 exec(dlCmd, async (err, stdout, stderr) => {
                     if (err || !fs.existsSync(outV)) {
                         console.log('Erro yt-dlp mp4:', stderr || err?.message);
-                        return responder('❌ Erro ao baixar o video. Verifique se o link e publico e valido.');
+                        const msgDev = devolverPasseSeFalhar();
+                        return responder('❌ Erro ao baixar o video. Verifique se o link e publico e valido.' + msgDev);
                     }
                     try {
                         await sock.sendMessage(from, {
@@ -745,7 +791,8 @@ async function iniciarBot() {
                             caption: '✅ Video baixado com sucesso!'
                         }, { quoted: m });
                     } catch (e) {
-                        await responder('❌ Erro ao enviar o video.');
+                        const msgDev = devolverPasseSeFalhar();
+                        await responder('❌ Erro ao enviar o video.' + msgDev);
                     } finally {
                         if (fs.existsSync(outV)) fs.unlinkSync(outV);
                     }
@@ -932,7 +979,8 @@ async function iniciarBot() {
                     const chamouHinata = /\bhinata\b/i.test(txtLow);
                     const agoraIa = Date.now();
                     const ultimoEnvioIa = cooldownIaGrupo[from] || 0;
-                    const podeResponderAgora = chamouHinata || respondeuAoBot || ((agoraIa - ultimoEnvioIa) > 12000);
+                    if (ultimoEnvioIa > agoraIa) return;
+                    const podeResponderAgora = chamouHinata || respondeuAoBot || ((agoraIa - ultimoEnvioIa) > 20000);
                     const sorteioChance = (Math.random() * 100) < (groupCfg.iaChance || 20);
 
                     if (podeResponderAgora && (respondeuAoBot || chamouHinata || sorteioChance)) {
@@ -968,6 +1016,9 @@ async function iniciarBot() {
                                 return await responder(fraseFinal);
                             } catch (errIa) {
                                 console.log('⚠️ Limite temporário ao enviar resposta da IA:', errIa.message);
+                                if ((errIa?.message || '').includes('rate-overlimit')) {
+                                    cooldownIaGrupo[from] = Date.now() + (5 * 60 * 1000);
+                                }
                             }
                         }
                     }
@@ -2165,7 +2216,7 @@ async function iniciarBot() {
             let txt = [
                 '🏪 *LOJA DE GOLD - HINATA BOT* 🏪',
                 '💰 Seu saldo: *' + user.gold.toLocaleString('pt-BR') + ' Gold*',
-                '⛏️ Multiplicador: *' + user.pickaxe + 'x* | 🛡️ Escudos: *' + user.shields + '*',
+                '⛏️ Multiplicador: *' + user.pickaxe + 'x* | 🛡️ Escudos: *' + user.shields + '* | 🎟️ Passes: *' + (user.passesDownload || 0) + '*',
                 ''
             ];
             Object.values(ITENS_LOJA).forEach(item => {
@@ -2174,8 +2225,50 @@ async function iniciarBot() {
             });
             txt.push('');
             txt.push('🛒 Para comprar, digite: *' + p + 'comprar <numero>*');
+            txt.push('🎟️ Atalho para Passe de Link: *' + p + 'passe comprar*');
             txt.push('🐾 Para ver a loja de Pets, digite: *' + p + 'petloja*');
             return responder(txt.join('\n'));
+        }
+
+        if (cmd === 'passe' || cmd === 'passes' || cmd === 'comprarpasse') {
+            const sub = (args[0] || '').toLowerCase();
+            const querComprar = cmd === 'comprarpasse' || ['comprar', 'buy', '1', '2', '3', '4', '5'].includes(sub);
+
+            if (querComprar) {
+                const qtdArg = cmd === 'comprarpasse' ? args[0] : (sub === 'comprar' || sub === 'buy' ? args[1] : args[0]);
+                const qtd = Math.max(1, Math.min(20, parseInt(qtdArg) || 1));
+                const custoTotal = PRECO_PASSE_DOWNLOAD * qtd;
+
+                if (user.gold < custoTotal) {
+                    return responder(
+                        `💸 *Saldo insuficiente!*\n` +
+                        `🎟️ *${qtd}x Passe(s) de Download* custa *${custoTotal.toLocaleString('pt-BR')} Gold*.\n` +
+                        `💰 Seu saldo atual: *${user.gold.toLocaleString('pt-BR')} Gold*`
+                    );
+                }
+
+                user.gold -= custoTotal;
+                user.passesDownload = (user.passesDownload || 0) + qtd;
+                salvarDB(db);
+
+                return responder(
+                    `🎟️✅ *PASSE DE DOWNLOAD ADQUIRIDO!*\n\n` +
+                    `➕ Comprou: *${qtd}x Passe(s)* (*-${custoTotal.toLocaleString('pt-BR')} Gold*)\n` +
+                    `🎟️ Total de acessos disponíveis: *${user.passesDownload}*\n` +
+                    `💰 Saldo restante: *${user.gold.toLocaleString('pt-BR')} Gold*\n\n` +
+                    `💡 _Cada uso de *${p}baixar*, *${p}mp3* ou *${p}mp4* consome 1 passe._`
+                );
+            }
+
+            const statusDono = isOwner ? '\n👑 _Como Dono(a), seus downloads via link são ilimitados._' : '';
+            return responder(
+                `🎟️ *PASSE DE DOWNLOAD VIA LINK* 🎟️\n\n` +
+                `• Valor por acesso: *${PRECO_PASSE_DOWNLOAD.toLocaleString('pt-BR')} Gold*\n` +
+                `• Seus passes ativos: *${user.passesDownload || 0} acesso(s)*\n` +
+                `• Seu saldo: *${user.gold.toLocaleString('pt-BR')} Gold*${statusDono}\n\n` +
+                `🛒 Para comprar 1 passe, digite: *${p}passe comprar*\n` +
+                `🛒 Para comprar mais de um: *${p}passe comprar 2*`
+            );
         }
 
         if (cmd === 'comprar' || cmd === 'buy') {
@@ -2183,6 +2276,19 @@ async function iniciarBot() {
             const item = ITENS_LOJA[idItem];
 
             if (!item) return responder('⚠️ Item invalido! Veja os numeros digitando *' + p + 'loja*');
+
+            if (item.tipo === 'download_pass') {
+                const qtd = Math.max(1, Math.min(20, parseInt(args[1]) || 1));
+                const custoTotal = item.preco * qtd;
+                if (user.gold < custoTotal) {
+                    return responder('💸 Saldo insuficiente! Voce tem *' + user.gold.toLocaleString('pt-BR') + ' Gold* e precisa de *' + custoTotal.toLocaleString('pt-BR') + ' Gold*.');
+                }
+                user.gold -= custoTotal;
+                user.passesDownload = (user.passesDownload || 0) + qtd;
+                salvarDB(db);
+                return responder('🎟️✅ Voce comprou *' + qtd + 'x Passe(s) de Download* por *' + custoTotal.toLocaleString('pt-BR') + ' Gold*!\n🎟️ Passes disponíveis: *' + user.passesDownload + '*');
+            }
+
             if (user.gold < item.preco) {
                 return responder('💸 Saldo insuficiente! Voce tem *' + user.gold.toLocaleString('pt-BR') + ' Gold* e precisa de *' + item.preco.toLocaleString('pt-BR') + ' Gold*.');
             }
@@ -3642,18 +3748,28 @@ async function iniciarBot() {
                 return responder('⚠️ Envie o link junto com o comando!\nExemplo: *' + p + 'baixar https://...*');
             }
 
+            if (!isOwner && (user.passesDownload || 0) <= 0) {
+                return responder(
+                    `🎟️ *PASSE DE DOWNLOAD NECESSÁRIO!*\n\n` +
+                    `Baixar via link custa *1 Passe de Download* (*${PRECO_PASSE_DOWNLOAD.toLocaleString('pt-BR')} Gold* por acesso).\n` +
+                    `💰 Seu saldo: *${user.gold.toLocaleString('pt-BR')} Gold* | 🎟️ Seus passes: *0*\n\n` +
+                    `👉 Digite *${p}passe comprar* (ou *${p}comprar 5*) para adquirir 1 acesso!`
+                );
+            }
+
             downloadsPendentes[chaveDownload] = {
                 url: url,
                 time: Date.now()
             };
 
+            const avisoPasse = isOwner ? '' : `\n🎟️ _Custo: 1 Passe (Você tem: *${user.passesDownload}*)_`;
             const menuEscolha = [
                 '📥 *ESCOLHA O FORMATO DO DOWNLOAD:*',
                 '',
                 '👉 Digite *1* para 🎬 *Vídeo (MP4)*',
                 '👉 Digite *2* para 🎵 *Música / Áudio (MP3)*',
                 '',
-                '_(Basta enviar o número 1 ou 2 aqui no chat!)_'
+                '_(Basta enviar o número 1 ou 2 aqui no chat!)_' + avisoPasse
             ].join('\n');
 
             return responder(menuEscolha);
