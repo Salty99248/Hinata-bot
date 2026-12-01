@@ -252,7 +252,8 @@ function obterTextoMenuCategoria(opcao, p, totalFigs) {
             '├ *' + p + 'addresp <gatilho> | <resposta>* - Cria fala fixa',
             '├ *' + p + 'delresp <gatilho>* | *' + p + 'listaresp*',
             '├ *' + p + 'antilink on/off* | *' + p + 'antipv on/off* | *' + p + 'autoresp on/off* | *' + p + 'ban <@>*',
-            '└ *' + p + 'donos* | *' + p + 'adddono* | *' + p + 'deldono* | *' + p + 'resetgold*',
+            '├ *' + p + 'donos* | *' + p + 'adddono* | *' + p + 'deldono* | *' + p + 'resetgold*',
+            '└ *' + p + 'creditos* - Créditos e desenvolvedores do bot 🌸',
             '',
             '_Digite outro número de *1 a 7* ou *' + p + 'menu* para voltar._'
         ].join('\n'),
@@ -1060,7 +1061,8 @@ async function iniciarBot() {
                 '6️⃣ 🛡️ *Moderação, Boas-Vindas e Donos*',
                 '7️⃣ 📜 *Ver Menu Completo (tudo junto)*',
                 '',
-                '💡 _Responda com *1 a 7* ou digite *' + p + 'menu 4* direto!_'
+ '💡 _Responda com *1 a 7* ou digite *' + p + 'menu 4* direto!_',
+                '✨ _By Paulo Vitor & Gemini • Digite *' + p + 'creditos*_'
             ].join('\n');
 
             try {
@@ -2336,36 +2338,20 @@ async function iniciarBot() {
             }
         }
 
-        if (cmd === 'donos' || cmd === 'listadonos') {
-            let txt = '👑 *DONOS OFICIAIS DA HINATA BOT:* 👑\n\n';
-            const mentions = [];
-            db.owners.forEach((num, idx) => {
-                const jid = num + '@s.whatsapp.net';
-                const principal = mesmoUsuario(num, botNum) ? ' _(Principal)_' : '';
-                txt += '*[ ' + (idx + 1) + ' ]* 👑 @' + num + ' (`' + num + '`)' + principal + '\n';
-                mentions.push(jid);
-            });
-            txt += '\n➕ Para adicionar: *' + p + 'adddono <numero ou @>*';
-            txt += '\n🗑️ Para remover pelo numero: *' + p + 'deldono 2* (ou digite o telefone)';
-            return responder(txt, mentions);
-        }
-
-        if (cmd === 'adddono') {
-            if (!isOwner) return responder('🔒 Apenas um dono pode adicionar outro dono.');
-            const menc = m.message.extendedTextMessage?.contextInfo?.mentionedJid || [];
-            const resp = m.message.extendedTextMessage?.contextInfo?.participant;
-            const textoNumeros = args.join('').replace(/\D/g, '');
-            const alvo = limparNum(menc[0] || resp) || textoNumeros;
-
-            if (!alvo || alvo.length < 8) {
-                return responder('⚠️ Digite o numero com DDD ou marque a pessoa.\nExemplo: *' + p + 'adddono 556899999999* ou *' + p + 'adddono @pessoa*');
-            }
-            if (!db.owners.includes(alvo)) {
-                db.owners.push(alvo);
-                salvarDB(db);
-            }
-            const alvoJid = alvo + '@s.whatsapp.net';
-            return responder('👑 @' + alvo + ' foi adicionado como *Dono*!\nDigite *' + p + 'donos* para ver a lista numerada.', [alvoJid]);
+      if (cmd === 'creditos' || cmd === 'sobre' || cmd === 'criador' || cmd === 'dev') {
+            const txtCreditos = [
+                '🌸 *CRÉDITOS E INFORMAÇÕES - HINATA BOT* 🌸',
+                '',
+                '👑 *Idealizador e Dono:* Paulo Vitor',
+                '🤖 *Desenvolvimento Principal:* Gemini (Google)',
+                '└ _Arquitetura do bot, Menu Interativo, IA com aprendizado, Sistema de Pets, Economia, Cassino, Passe de Download, Anti-Link e Anti-PV._',
+                '🔊 *Módulo Figurinha com Áudio (,ssom):* ChatGPT (OpenAI)',
+                '└ _Injeção protobuf de áudio em figurinhas animadas._',
+                '⚙️ *Tecnologias:* Node.js • Whaileys • FFmpeg • yt-dlp',
+                '',
+                `💡 _Digite *${p}menu* para explorar todos os comandos!_`
+            ].join('\n');
+            return responder(txtCreditos);
         }
 
         if (cmd === 'deldono' || cmd === 'remdono') {
