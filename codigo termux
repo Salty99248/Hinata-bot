@@ -1,0 +1,78 @@
+# 🌸 Comandos da Hinata Bot no Termux (via GitHub)
+---
+## 1. Instalação do Zero (Primeira Vez no Termux)
+Atualiza o Termux e instala Git, Node.js, FFmpeg, fontes (para `,att` e `,attp`) e `yt-dlp`:
+
+```bash
+pkg update && pkg upgrade -y
+pkg install git nodejs ffmpeg fontconfig ttf-dejavu yt-dlp -y
+```
+---
+## 2. Clonar do GitHub e Instalar Dependências
+Substitua `SEU_USUARIO` e `SEU_REPOSITORIO` pelo link do seu repositório. Como o `package.json` e o `package-lock.json` já estão lá, basta rodar `npm install`:
+
+```bash
+git clone https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
+cd SEU_REPOSITORIO
+npm install
+```
+
+*(Se ao ligar aparecer erro dizendo que falta o `@whiskeysockets/baileys`, rode uma vez: `npm install @whiskeysockets/baileys`)*
+---
+## 3. Ligar o Bot no Dia a Dia
+Trava a suspensão do aparelho e inicia o bot forçando IPv4:
+
+```bash
+cd ~/SEU_REPOSITORIO
+termux-wake-lock
+node --dns-result-order=ipv4first index.js
+```
+---
+
+## 4. Atualizar o Bot Quando Mudar Algo no GitHub
+Aperte **`CTRL` + `C`** para parar o bot e rode:
+
+```bash
+cd ~/SEU_REPOSITORIO
+git pull
+npm install
+node -c index.js
+node --dns-result-order=ipv4first index.js
+```
+Se der conflito de alteração local no `git pull`, force a sincronização do código:
+
+```bash
+git fetch --all
+git reset --hard origin/main
+```
+---
+
+## 5. Comandos Úteis de Manutenção
+
+### Verificar erro de sintaxe no `index.js` antes de ligar
+```bash
+node -c index.js
+```
+
+### Limpar sessão antiga (para gerar novo QR Code ou resolver erro 405)
+```bash
+rm -rf auth_info
+node --dns-result-order=ipv4first index.js
+```
+
+### Parar o bot
+
+Pressione **`CTRL` + `C`** no teclado do Termux.
+---
+
+## 6. `.gitignore` (Segurança no GitHub)
+
+```text
+auth_info/
+node_modules/
+database.json
+*.mp3
+*.mp4
+*.ogg
+*.webp
+```
